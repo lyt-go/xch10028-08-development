@@ -87,3 +87,64 @@ export function fetchRestorationProgress() {
     '/api/restoration-progress',
   )
 }
+
+// ---- 隔离交接 / 入库签收 ----
+export type OriginFacts = {
+  ok: boolean
+  message?: string
+  "修复单号"?: string
+  "修复对象"?: string
+  status?: string
+  completion_fact?: Record<string, any>
+  disease_report_fact?: Record<string, any>
+  original_completion_time?: string
+  original_completion_preserved?: boolean
+}
+
+export function fetchQuarantineByOriginal(original: string) {
+  return fetchJson<{
+    ok: boolean
+    message?: string
+    original: string
+    receipts: any[]
+    active: any[]
+    responsible_party: string
+    re_inspection_submitter: string
+    workstation: string
+    blocked_for_shelving: boolean
+  }>(`/api/quarantine-by-original?original=${encodeURIComponent(original)}`)
+}
+
+export function fetchArtifactQuarantine(artifactId: number) {
+  return fetchJson<{
+    ok: boolean
+    artifact: any
+    active: boolean
+    status: string | null
+    can_shelve: boolean
+    can_exhibit: boolean
+    responsible_party: string
+    re_inspection_submitter: string
+    workstation: string
+  }>(`/api/artifact-quarantine/${artifactId}`)
+}
+
+export function fetchIntakeReceiveCheck(intakeId: number) {
+  return fetchJson<{
+    ok: boolean
+    can_receive: boolean
+    reason: string
+    receipt: any
+    responsible_party: string
+    re_inspection_submitter: string
+    workstation: string
+    workstation_can_continue: boolean
+    workstation_check: any
+  }>(`/api/intake-receive-check/${intakeId}`)
+}
+
+export function fetchRestorationOrigin(restorationNo: string) {
+  return fetchJson<OriginFacts>(
+    `/api/restoration-origin/${encodeURIComponent(restorationNo)}`,
+  )
+}

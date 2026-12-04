@@ -216,6 +216,45 @@ def dating_summary() -> dict[str, Any]:
     return svc.dating_summary()
 
 
+# --- 隔离交接与入库签收 ---
+
+
+@app.get("/api/quarantine-by-original")
+def quarantine_by_original(original: str = "") -> dict[str, Any]:
+    """按原接收单 / 原修复单 / 回执号查回谁保护实物、谁可以提交复验。"""
+    svc = service_for("quarantine_receipt")
+    if svc is None:
+        raise HTTPException(status_code=500, detail="隔离交接服务未注册")
+    return svc.by_original(original)
+
+
+@app.get("/api/artifact-quarantine/{artifact_id}")
+def artifact_quarantine(artifact_id: int) -> dict[str, Any]:
+    """遗物当前隔离状态以及能否上架 / 展阅。"""
+    svc = service_for("artifact_register")
+    if svc is None:
+        raise HTTPException(status_code=500, detail="遗物服务未注册")
+    return svc.quarantine_state(artifact_id)
+
+
+@app.get("/api/intake-receive-check/{intake_id}")
+def intake_receive_check(intake_id: int) -> dict[str, Any]:
+    """柜门这次能否接收，以及哪个工位能接着办复验。"""
+    svc = service_for("intake_acceptance")
+    if svc is None:
+        raise HTTPException(status_code=500, detail="入库受理服务未注册")
+    return svc.receive_check(intake_id)
+
+
+@app.get("/api/restoration-origin/{restoration_no}")
+def restoration_origin(restoration_no: str) -> dict[str, Any]:
+    """按原修复单查回完工与报告病害两次事实，原完工时间只读。"""
+    svc = service_for("restoration_record")
+    if svc is None:
+        raise HTTPException(status_code=500, detail="修复服务未注册")
+    return svc.origin_facts(restoration_no)
+
+
 # 资源路由含 /api/{module}，必须放在固定路径之后注册，
 # 否则固定路径会被动态路径抢先匹配。
 for module in ROUTERS:

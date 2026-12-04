@@ -32,16 +32,31 @@ class Store:
 
     @contextmanager
     def edit(self, module):
+        """Single-module write transaction."""
+        with self.edit_many(module):
+            yield
+
+    @contextmanager
+    def edit_many(self, *modules):
+        """Write transaction that can atomically change several modules.
+
+        A disease report has to leave the same trace on the quarantine receipt,
+        the intake acceptance and the original restoration record, so callers
+        need one snapshot for all of them.
+        """
+        names = list(dict.fromkeys(modules))
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            records = self.read(db, module)
-            token = self.active.set((db, module, records))
+            records = {name: self.read(db, name) for name in names}
+            token = self.active.set((db, records))
             try:
-                yield
-                db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
-                )
+                yield records
+                # 只写回事务显式开启的模块；rows() 懒加载的只读模块不能被回写。
+                for name in names:
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records[name], ensure_ascii=False), name),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -58,8 +73,10 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, records = active
+            if module not in records:
+                records[module] = self.read(db, module)
+            return records[module]
         with closing(self.connect()) as db:
             return self.read(db, module)
 

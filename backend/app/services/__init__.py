@@ -12,6 +12,9 @@ from app.services.drawing_archive import DrawingArchiveService
 from app.services.soil_sample_tag import SoilSampleTagService
 from app.services.dating_test import DatingTestService
 from app.services.restoration_record import RestorationRecordService
+from app.services.intake_acceptance import IntakeAcceptanceService
+from app.services.quarantine_receipt import QuarantineReceiptService
+from app.services.re_inspection_workstation import ReInspectionWorkstationService
 from app.services.conservation_env import ConservationEnvService
 from app.services.ceramic_typology import CeramicTypologyService
 from app.services.daily_journal import DailyJournalService
@@ -32,6 +35,9 @@ SERVICES: dict[str, BaseModuleService] = {
     "soil_sample_tag": SoilSampleTagService(),
     "dating_test": DatingTestService(),
     "restoration_record": RestorationRecordService(),
+    "intake_acceptance": IntakeAcceptanceService(),
+    "quarantine_receipt": QuarantineReceiptService(),
+    "re_inspection_workstation": ReInspectionWorkstationService(),
     "conservation_env": ConservationEnvService(),
     "ceramic_typology": CeramicTypologyService(),
     "daily_journal": DailyJournalService(),

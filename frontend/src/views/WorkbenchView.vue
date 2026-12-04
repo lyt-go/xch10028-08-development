@@ -76,6 +76,104 @@
       </div>
     </section>
 
+    <!-- 隔离交接查询 (quarantine_receipt) -->
+    <section v-if="meta.key === 'quarantine_receipt'" class="viz-section">
+      <h3>按原号查隔离交接</h3>
+      <form class="filter-bar" @submit.prevent="lookupOriginal">
+        <label class="filter-item">
+          <span>原接收单 / 原修复单 / 回执号</span>
+          <input v-model="originalQuery" data-testid="quarantine-original" placeholder="如 INTA-2182 / RST-2182 / QRT-2182-01" />
+        </label>
+        <button class="btn" data-testid="quarantine-lookup" type="submit">查询</button>
+      </form>
+      <div v-if="quarantineLookup" class="quarantine-panel" data-testid="quarantine-result">
+        <p v-if="!quarantineLookup.ok" class="error-text">{{ quarantineLookup.message }}</p>
+        <template v-else>
+          <div class="resto-stats">
+            <div class="resto-stat"><span>实物保护责任方</span><strong>{{ quarantineLookup.responsible_party || '—' }}</strong></div>
+            <div class="resto-stat"><span>可提交复验</span><strong>{{ quarantineLookup.re_inspection_submitter || '—' }}</strong></div>
+            <div class="resto-stat"><span>复验工位</span><strong>{{ quarantineLookup.workstation || '—' }}</strong></div>
+            <div class="resto-stat"><span>能否上架</span><strong>{{ quarantineLookup.blocked_for_shelving ? '否（隔离中）' : '是' }}</strong></div>
+          </div>
+          <div class="resto-list">
+            <div v-for="item in quarantineLookup.receipts" :key="item.回执编号" class="resto-item">
+              <span class="ri-object">{{ item.回执编号 }}</span>
+              <span class="ri-type">{{ item.关联遗物 }}</span>
+              <span class="ri-method">{{ item.病害类型 }} · 原修复单 {{ item.原修复单 }}</span>
+              <span class="ri-status">{{ item.status }}</span>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <h3>按原修复单查两次事实</h3>
+      <form class="filter-bar" @submit.prevent="lookupOrigin">
+        <label class="filter-item">
+          <span>原修复单号</span>
+          <input v-model="originQuery" data-testid="origin-serial" placeholder="如 RST-2182" />
+        </label>
+        <button class="btn" data-testid="origin-lookup" type="submit">查询</button>
+      </form>
+      <div v-if="originFacts" class="quarantine-panel" data-testid="origin-result">
+        <p v-if="!originFacts.ok" class="error-text">{{ originFacts.message }}</p>
+        <template v-else>
+          <div class="resto-stats">
+            <div class="resto-stat"><span>原完工时间</span><strong>{{ originFacts.completion_fact?.['完工时间'] || '—' }}</strong></div>
+            <div class="resto-stat"><span>复投完工</span><strong>{{ originFacts.completion_fact?.['复投完工时间'] || '—' }}</strong></div>
+            <div class="resto-stat"><span>病害报告</span><strong>{{ originFacts.disease_report_fact?.['病害类型'] || '—' }}</strong></div>
+            <div class="resto-stat"><span>原完工未被改写</span><strong>{{ originFacts.original_completion_preserved ? '是' : '否' }}</strong></div>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <!-- 柜门接收核验 (intake_acceptance) -->
+    <section v-if="meta.key === 'intake_acceptance'" class="viz-section">
+      <h3>柜门接收核验</h3>
+      <form class="filter-bar" @submit.prevent="lookupIntake">
+        <label class="filter-item">
+          <span>受理编号</span>
+          <input v-model="intakeQuery" data-testid="intake-serial" placeholder="如 INTA-2182" />
+        </label>
+        <button class="btn" data-testid="intake-check" type="submit">核验</button>
+      </form>
+      <div v-if="intakeCheck" class="quarantine-panel" data-testid="intake-result">
+        <p v-if="!intakeCheck.ok" class="error-text">{{ intakeCheck.message }}</p>
+        <template v-else>
+          <div class="resto-stats">
+            <div class="resto-stat"><span>柜门这次能否接收</span><strong>{{ intakeCheck.can_receive ? '能' : '不能' }}</strong></div>
+            <div class="resto-stat"><span>复验工位可承接</span><strong>{{ intakeCheck.workstation_can_continue ? '能' : '不能' }}</strong></div>
+            <div class="resto-stat"><span>实物保护责任方</span><strong>{{ intakeCheck.responsible_party || '—' }}</strong></div>
+            <div class="resto-stat"><span>复验提交人</span><strong>{{ intakeCheck.re_inspection_submitter || '—' }}</strong></div>
+          </div>
+          <p class="page-desc">{{ intakeCheck.reason }}</p>
+        </template>
+      </div>
+    </section>
+
+    <!-- 遗物隔离状态 (artifact_register) -->
+    <section v-if="meta.key === 'artifact_register'" class="viz-section">
+      <h3>遗物隔离状态</h3>
+      <form class="filter-bar" @submit.prevent="lookupArtifact">
+        <label class="filter-item">
+          <span>遗物编号</span>
+          <input v-model="artifactQuery" data-testid="artifact-code" placeholder="如 ARTI-2182" />
+        </label>
+        <button class="btn" data-testid="artifact-quarantine" type="submit">查询</button>
+      </form>
+      <div v-if="artifactQuarantine" class="quarantine-panel" data-testid="artifact-quarantine-result">
+        <p v-if="!artifactQuarantine.ok" class="error-text">{{ artifactQuarantine.message }}</p>
+        <template v-else>
+          <div class="resto-stats">
+            <div class="resto-stat"><span>隔离状态</span><strong>{{ artifactQuarantine.status || '未隔离' }}</strong></div>
+            <div class="resto-stat"><span>可上架</span><strong>{{ artifactQuarantine.can_shelve ? '是' : '否' }}</strong></div>
+            <div class="resto-stat"><span>可开放展阅</span><strong>{{ artifactQuarantine.can_exhibit ? '是' : '否' }}</strong></div>
+            <div class="resto-stat"><span>实物保护责任方</span><strong>{{ artifactQuarantine.responsible_party || '—' }}</strong></div>
+          </div>
+        </template>
+      </div>
+    </section>
+
     <p class="status-legend">
       <span v-for="item in statusSummary" :key="item.status" class="legend-item">{{ item.status }}：{{ item.count }}</span>
     </p>
@@ -137,6 +235,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import {
   createEntry,
   downloadEntries,
+  fetchArtifactQuarantine,
+  fetchIntakeReceiveCheck,
+  fetchQuarantineByOriginal,
+  fetchRestorationOrigin,
   fetchRestorationProgress,
   fetchStratumProfile,
   fetchTrenchGrid,
@@ -145,6 +247,7 @@ import {
   runAction as applyAction,
 } from '@/api/backend-service'
 import type { EntryRow } from '@/data/types'
+import type { OriginFacts } from '@/api/backend-service'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -161,6 +264,47 @@ const createValues = ref<Record<string, string>>({})
 const trenchGrid = ref<any[]>([])
 const stratumProfile = ref<any[]>([])
 const restorationData = ref<any>()
+
+// 隔离交接 / 入库签收查询状态
+const originalQuery = ref('')
+const quarantineLookup = ref<any>(null)
+const originQuery = ref('')
+const originFacts = ref<OriginFacts | null>(null)
+const intakeQuery = ref('')
+const intakeCheck = ref<any>(null)
+const artifactQuery = ref('')
+const artifactQuarantine = ref<any>(null)
+
+async function lookupOriginal() {
+  errorMessage.value = ''
+  try { quarantineLookup.value = await fetchQuarantineByOriginal(originalQuery.value) }
+  catch (error) { errorMessage.value = error instanceof Error ? error.message : '隔离交接查询失败' }
+}
+
+async function lookupOrigin() {
+  errorMessage.value = ''
+  try { originFacts.value = await fetchRestorationOrigin(originQuery.value) }
+  catch (error) { errorMessage.value = error instanceof Error ? error.message : '原修复单查询失败' }
+}
+
+async function lookupIntake() {
+  errorMessage.value = ''
+  try { intakeCheck.value = await fetchIntakeReceiveCheck(Number(intakeQuery.value) || 0) }
+  catch (error) { errorMessage.value = error instanceof Error ? error.message : '柜门接收核验失败' }
+}
+
+async function lookupArtifact() {
+  errorMessage.value = ''
+  try {
+    // 先按编号查 id，再取隔离状态。
+    const payload = await listEntries(meta.key, { 遗物编号: artifactQuery.value })
+    const match = payload.items.find((row) => String(row['遗物编号']) === artifactQuery.value)
+    if (!match) throw new Error(`未找到遗物 ${artifactQuery.value}`)
+    artifactQuarantine.value = await fetchArtifactQuarantine(Number(match.id))
+  } catch (error) {
+    artifactQuarantine.value = { ok: false, message: error instanceof Error ? error.message : '遗物隔离查询失败' }
+  }
+}
 
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
@@ -246,6 +390,10 @@ watch(() => props.moduleKey, () => {
   trenchGrid.value = []
   stratumProfile.value = []
   restorationData.value = undefined
+  quarantineLookup.value = null
+  originFacts.value = null
+  intakeCheck.value = null
+  artifactQuarantine.value = null
   void reload()
   void loadVizData()
 })
@@ -270,6 +418,9 @@ onMounted(() => {
 .status-已布设 { background: #e8f5e9; border-color: #a5d6a7; }
 .status-发掘中 { background: #fff3e0; border-color: #ffcc80; }
 .status-已发掘 { background: #e3f2fd; border-color: #90caf9; }
+
+/* 隔离交接查询 */
+.quarantine-panel { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 
 /* Stratum Column */
 .stratum-column { display: flex; flex-direction: column-reverse; gap: 2px; min-width: 300px; }

@@ -60,6 +60,9 @@ npm run dev
 | 土样采集 | `soil_sample_tag` | 土样档案 | 样品编号、取样探方、取样层位 |
 | 测年鉴定 | `dating_test` | 测年记录 | 送检样品、测年方法、测年结果 |
 | 文物修复 | `restoration_record` | 修复档案 | 修复对象、病害类型、修复方法 |
+| 入库受理 | `intake_acceptance` | 入库受理单 | 受理编号、遗物编号、保管员、柜门签收、关联隔离交接回执 |
+| 隔离交接回执 | `quarantine_receipt` | 隔离交接回执 | 关联遗物、关联入库受理、病害类型、实物保护责任方、复验工位 |
+| 复验工位 | `re_inspection_workstation` | 复验工位 | 工位编号、承检病害类型、负责人、占用回执 |
 | 保存环境 | `conservation_env` | 环境记录 | 保存空间、温度读数、湿度读数 |
 | 陶器类型学 | `ceramic_typology` | 类型记录 | 器物编号、器型类型、纹饰描述 |
 | 发掘日志 | `daily_journal` | 日志档案 | 发掘日期、所属探方、工作内容 |
